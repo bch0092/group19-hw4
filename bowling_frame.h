@@ -1,16 +1,17 @@
 #ifndef BOWLING_FRAME_H
 #define BOWLING_FRAME_H
 
-
 class Bowling_Frame
 {
 	private:
 		int score1_;
 		int score2_;
+		int score3_; // Added to support 10th frame extra rolls
 		bool strike_;
 		bool spare_;
 		bool roll_one_;
 		bool roll_two_;
+		bool roll_three_; // Added to support 10th frame extra rolls
 
 		int total_score_;
 		int frame_num_;
@@ -18,7 +19,6 @@ class Bowling_Frame
 
 		Bowling_Frame * next_frame_;
 		Bowling_Frame * prev_frame_;
-
 
 	public:
 		Bowling_Frame(int fnum);

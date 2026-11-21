@@ -8,20 +8,23 @@ Bowling_Frame::Bowling_Frame(int fnum)
 {
 	score1_ = 0;
 	score2_ = 0;
+	score3_ = 0; 
 	strike_ = false;
 	spare_ = false;
+	roll_one_ = false;
+	roll_two_ = false;
+	roll_three_ = false; 
 	frame_num_ = fnum;
 	frame_score_ = 0;
 
 	next_frame_ = NULL;
 	prev_frame_ = NULL;
-
 }
 
 Bowling_Frame::~Bowling_Frame()
 {
-	free(next_frame_);
-	free(prev_frame_);
+	// Recursively delete the next frame in the chain
+    delete next_frame_;
 }
 
 Bowling_Frame* Bowling_Frame::next_frame() { return next_frame_; }
@@ -54,26 +57,54 @@ int Bowling_Frame::frame_score()
 
 void Bowling_Frame::update_scores()
 {
-	std::uniform_int_distribution<std::mt19937::result_type> dist10(0, 10);
+    std::uniform_int_distribution<std::mt19937::result_type> dist10(0, 10);
 
-	if (!roll_one_)
-	{
-		score1_ = dist10(rng);
-		roll_one_ = true;
+    if (!roll_one_)
+    {
+        score1_ = dist10(rng);
+        roll_one_ = true;
 
-		if(score1_ == 10) strike_ = true; 
-	}
-	else if ( !strike_ && !roll_two_ ) 	
-	{
-		std::uniform_int_distribution<std::mt19937::result_type> distX(0,10 - score1_);
-		score2_ = distX(rng); 
-		roll_two_ = true;
+        if(score1_ == 10) strike_ = true; 
+    }
+    else if ( (!strike_ || !next_frame_) && !roll_two_ )  
+    {
+        int max_pins = (strike_ && !next_frame_) ? 10 : (10 - score1_);
+        std::uniform_int_distribution<std::mt19937::result_type> distX(0, max_pins);
+        score2_ = distX(rng); 
+        roll_two_ = true;
 
-		if ((score1_ + score2_) == 10) spare_ = true;
-	}
-	else if (next_frame_) 	next_frame_->update_scores();
+        if (!strike_ && (score1_ + score2_) == 10) spare_ = true;
+    }
+    else if ( !next_frame_ && (strike_ || spare_) && !roll_three_ )
+    {
+        int max_pins = (strike_ && score2_ < 10) ? (10 - score2_) : 10;
+        std::uniform_int_distribution<std::mt19937::result_type> distX(0, max_pins);
+        score3_ = distX(rng);
+        roll_three_ = true;
+    }
+    else if (next_frame_)   
+    {
+        next_frame_->update_scores();
+    }
 
-	frame_score_ = score1_ + score2_;
+    frame_score_ = score1_ + score2_ + score3_;
+
+    if (next_frame_)
+    {
+        if (spare_) 
+        {
+            frame_score_ += next_frame_->score1();
+        }
+        else if (strike_)
+        {
+            if (next_frame_->strike() && next_frame_->next_frame())
+            {
+                frame_score_ += next_frame_->score1() + next_frame_->next_frame()->score1();
+            }
+            else
+            {
+                frame_score_ += next_frame_->score1() + next_frame_->score2();
+            }
+        }
+    }
 }
-
-

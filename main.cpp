@@ -1,6 +1,7 @@
 #include <iostream>
 #include "bowling_frame.h"
 #include <random>
+#include <cstdlib>
 
 using namespace std;
 
@@ -11,7 +12,6 @@ int current_game_total(Bowling_Frame * first_frame)
 {
 	Bowling_Frame * temp = first_frame;
 	int game_total = 0;
-	int temp_total = 0;
 	while(temp)
 	{
 		game_total += temp->frame_score();
@@ -20,58 +20,61 @@ int current_game_total(Bowling_Frame * first_frame)
 	return game_total;	
 }
 
-int main()
+int main(int argc, char *argv[])
 {
-	//make frames
-	Bowling_Frame * f1 = new Bowling_Frame(1);
-	Bowling_Frame * f2 = new Bowling_Frame(2);
-	Bowling_Frame * f3 = new Bowling_Frame(3);
-
-	//link frames together
-	f1->next_frame(f2);
-
-	f2->next_frame(f3);
-	f2->prev_frame(f1);
-
-	f3->prev_frame(f2);	
-
-	//set frame scores	
-	f1->update_scores();
-	f1->update_scores();
-	cout << "Frame 1 Total: " << current_game_total(f1) << endl;
-
-	f1->update_scores();
-	f1->update_scores();
-	cout << "Frame 1 and 2 Total: " << current_game_total(f1) << endl;
-
-
-	f1->update_scores();
-	f1->update_scores();
-	cout << "Frame 1,2,and 3 Total: " << current_game_total(f1) << endl;
-
-	//print values
-	cout << "Frame " << f1->frame_num() << ": " << endl
-		 << " Score 1: " << f1->score1() << endl
-		 << " Score 2: " << f1->score2() << endl;
-
-	cout << "Frame " << f2->frame_num() << ": " << endl
-	     << " Score 1: " << f2->score1() << endl
-		 << " Score 2: " << f2->score2() << endl;
-
-	cout << "Frame " << f3->frame_num() << ": " << endl
-	     << " Score 1: " << f3->score1() << endl
-		 << " Score 2: " << f3->score2() << endl;
-
-	//iterate through linked list and print values
-	Bowling_Frame * traverse = f1;
-	
-	while(traverse)
+	if (argc != 2)
 	{
-		cout << "Frame " << traverse->frame_num() << ": " << endl
-		 	 << " Score 1: " << traverse->score1() << endl
-		 	 << " Score 2: " << traverse->score2() << endl;
+		cout << "Usage: ./a.out <num_players>" << endl;
+		return 1;
+	}
+	
+	int num_players = atoi(argv[1]);
+	cout << "Player count is: " << num_players << endl;
 
-		traverse = traverse->next_frame();
+	Bowling_Frame ** f_array = new Bowling_Frame*[num_players];
+
+	for (int i = 0; i < num_players; ++i)
+	{
+		Bowling_Frame * f1 = new Bowling_Frame(1);
+		Bowling_Frame * prev = f1;
+		for (int j = 2; j <= 10; ++j)
+		{
+			Bowling_Frame * next = new Bowling_Frame(j);
+			prev->next_frame(next);
+			next->prev_frame(prev);
+			prev = next;
+		}
+		f_array[i] = f1; 
 	}
 
+	for (int i = 0; i < num_players; ++i)
+	{
+		for (int j = 0; j < 30; ++j) 
+		{
+			f_array[i]->update_scores();
+		}
+	}
+
+	for (int i = 0; i < num_players; ++i)
+	{
+		Bowling_Frame * current_frame = f_array[i];
+		while (current_frame)
+		{
+			cout << "Frame " << current_frame->frame_num() << ": " << endl
+				 << "Score 1: " << current_frame->score1() << endl
+				 << "Score 2: " << current_frame->score2() << endl;
+
+			current_frame = current_frame->next_frame();
+		}
+		cout << "Total Game Score for player " << (i+1) << ": " << current_game_total(f_array[i]) << endl;
+	}
+
+	// Safe memory cleanup loop
+	for (int i = 0; i < num_players; ++i)
+	{
+		delete f_array[i]; // Triggers recursive deletion of all 10 frames
+	}
+	delete[] f_array; // Frees the player pointer array
+
+	return 0;
 }
